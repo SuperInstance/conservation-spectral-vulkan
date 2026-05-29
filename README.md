@@ -82,3 +82,5 @@ Vulkan Compute is the **lowest-level cross-platform GPU API** — works on NVIDI
 ## License
 
 MIT
+
+Part of the [SuperInstance OpenConstruct](https://github.com/SuperInstance/OpenConstruct) ecosystem.
