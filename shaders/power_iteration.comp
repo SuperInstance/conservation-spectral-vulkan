@@ -1,0 +1,26 @@
+#version 450
+
+// Power iteration: simple matrix-vector product
+// v_{k+1} = L * v_k
+// Normalization done on host side
+
+layout(local_size_x = 64) in;
+
+layout(set = 0, binding = 0) readonly buffer MatBuf     { float matrix[]; };
+layout(set = 0, binding = 1) readonly buffer VecInBuf   { float vec_in[]; };
+layout(set = 0, binding = 2) writeonly buffer VecOutBuf { float vec_out[]; };
+
+layout(push_constant) uniform PushConsts {
+    uint n;
+} pc;
+
+void main() {
+    uint row = gl_GlobalInvocationID.x;
+    if (row >= pc.n) return;
+
+    float sum = 0.0;
+    for (uint j = 0; j < pc.n; j++) {
+        sum += matrix[row * pc.n + j] * vec_in[j];
+    }
+    vec_out[row] = sum;
+}

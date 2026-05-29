@@ -1,0 +1,94 @@
+#version 450
+
+// Fiedler vector computation via inverse power iteration with shift
+// (L - sigma*I)^{-1} * v ≈ eigenvector near sigma
+// Since we want the Fiedler (2nd smallest eigenvalue), we use shift = small positive value
+// We approximate with: v_{k+1} = (L + shift*I)^{-1} * v_k
+// Practically, we do gradient descent on Rayleigh quotient with orthogonalization against [1,1,...,1]
+
+layout(local_size_x = 64) in;
+
+layout(set = 0, binding = 0) readonly buffer LapBuf      { float laplacian[]; };
+layout(set = 0, binding = 1) buffer VecBuf               { float vec[]; };
+layout(set = 0, binding = 2) buffer ScratchBuf            { float scratch[]; };
+
+layout(push_constant) uniform PushConsts {
+    uint n;
+    uint step; // 0=orthogonalize_against_ones, 1=rayleigh_grad, 2=normalize
+} pc;
+
+shared float shared_red[64];
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    uint lid = gl_LocalInvocationID.x;
+
+    if (pc.step == 0) {
+        // Orthogonalize against uniform vector: v = v - mean(v)
+        float val = (i < pc.n) ? vec[i] : 0.0;
+        shared_red[lid] = val;
+        barrier();
+        for (uint s = 32; s > 0; s >>= 1) {
+            if (lid < s) shared_red[lid] += shared_red[lid + s];
+            barrier();
+        }
+        if (i < pc.n) {
+            vec[i] = val - shared_red[0] / float(pc.n);
+        }
+    }
+
+    if (pc.step == 1) {
+        // Compute L*v into scratch, and v^T*L*v
+        float lv = 0.0;
+        if (i < pc.n) {
+            for (uint j = 0; j < pc.n; j++) {
+                lv += laplacian[i * pc.n + j] * vec[j];
+            }
+            scratch[i] = lv;
+        }
+        float rayleigh = (i < pc.n) ? vec[i] * lv : 0.0;
+        shared_red[lid] = rayleigh;
+        barrier();
+        for (uint s = 32; s > 0; s >>= 1) {
+            if (lid < s) shared_red[lid] += shared_red[lid + s];
+            barrier();
+        }
+        if (lid == 0) {
+            scratch[pc.n] = shared_red[0]; // Rayleigh quotient numerator
+        }
+        float norm2 = (i < pc.n) ? vec[i] * vec[i] : 0.0;
+        shared_red[lid] = norm2;
+        barrier();
+        for (uint s = 32; s > 0; s >>= 1) {
+            if (lid < s) shared_red[lid] += shared_red[lid + s];
+            barrier();
+        }
+        if (lid == 0) {
+            scratch[pc.n + 1] = shared_red[0]; // ||v||^2
+        }
+    }
+
+    if (pc.step == 2) {
+        // Gradient step: v = v - alpha * (L*v - rayleigh * v), then normalize
+        if (i < pc.n) {
+            float rayleigh = scratch[pc.n] / max(scratch[pc.n + 1], 1e-10);
+            float grad = scratch[i] - rayleigh * vec[i];
+            vec[i] = vec[i] - 0.1 * grad; // learning rate 0.1
+        }
+        // Normalize
+        float v2 = (i < pc.n) ? vec[i] * vec[i] : 0.0;
+        shared_red[lid] = v2;
+        barrier();
+        for (uint s = 32; s > 0; s >>= 1) {
+            if (lid < s) shared_red[lid] += shared_red[lid + s];
+            barrier();
+        }
+        if (lid == 0) {
+            scratch[pc.n + 2] = sqrt(max(shared_red[0], 1e-20));
+        }
+        barrier();
+        if (i < pc.n) {
+            vec[i] = vec[i] / scratch[pc.n + 2];
+        }
+    }
+}

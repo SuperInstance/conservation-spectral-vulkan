@@ -1,0 +1,2 @@
+/usr/bin/ar qc libconservation_spectral.a CMakeFiles/conservation_spectral.dir/src/vulkan_engine.cpp.o
+/usr/bin/ranlib libconservation_spectral.a

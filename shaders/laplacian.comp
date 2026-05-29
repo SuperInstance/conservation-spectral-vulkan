@@ -1,0 +1,36 @@
+#version 450
+
+// Laplacian matrix construction: L = D - A
+// For each edge (i,j), subtract A[i,j] from L[i,i] and L[j,j], then set L[i,j] = L[j,i] = -A[i,j]
+// Input: adjacency matrix A (n x n), stored as float array
+// Output: Laplacian matrix L (n x n)
+
+layout(local_size_x = 64) in;
+
+layout(set = 0, binding = 0) readonly buffer AdjBuf    { float adjacency[]; };
+layout(set = 0, binding = 1) writeonly buffer LapBuf    { float laplacian[]; };
+
+layout(push_constant) uniform PushConsts {
+    uint n; // matrix dimension
+} pc;
+
+void main() {
+    uint idx = gl_GlobalInvocationID.x;
+    uint total = pc.n * pc.n;
+    if (idx >= total) return;
+
+    uint i = idx / pc.n;
+    uint j = idx % pc.n;
+
+    if (i == j) {
+        // Diagonal: degree = sum of row i
+        float degree = 0.0;
+        for (uint k = 0; k < pc.n; k++) {
+            degree += adjacency[i * pc.n + k];
+        }
+        laplacian[idx] = degree;
+    } else {
+        // Off-diagonal: -A[i,j]
+        laplacian[idx] = -adjacency[idx];
+    }
+}
