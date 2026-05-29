@@ -1,9 +1,0 @@
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/shaders.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/conservation_spectral.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/test_chord.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/edit_cache.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/rebuild_cache.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/list_install_components.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/install.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/install/local.dir
-/home/phoenix/.openclaw/workspace/conservation-spectral-vulkan/build/CMakeFiles/install/strip.dir
